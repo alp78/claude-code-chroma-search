@@ -12,6 +12,12 @@ from sentence_transformers import SentenceTransformer
 from typing import List, Dict, Any, Optional
 from collections import defaultdict
 
+# On Windows the default console encoding is cp1252, which raises UnicodeEncodeError
+# on em-dashes, curly quotes, and other characters common in ebooks.
+if sys.platform == "win32":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+
 logging.getLogger("sentence_transformers").setLevel(logging.ERROR)
 logging.getLogger("transformers").setLevel(logging.ERROR)
 logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
@@ -97,7 +103,7 @@ def search(
             filtered.append({
                 "source": meta.get("source", "unknown"),
                 "relevance": round(relevance, 4),
-                "text": doc.strip()
+                "text": doc.strip().encode("utf-8", errors="replace").decode("utf-8")
             })
 
     return filtered
