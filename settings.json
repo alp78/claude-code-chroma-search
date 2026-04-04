@@ -1,0 +1,31 @@
+{
+    "paths": {
+        "db": ".chromadb",
+        "data": "DATA"
+    },
+    "model": {
+        "name": "nomic-ai/nomic-embed-text-v1.5",
+        "trust_remote_code": true,
+        "device": "cuda",
+        "query_prefix": "search_query: ",
+        "document_prefix": "search_document: ",
+        "batch_size": 32
+    },
+    "chromadb": {
+        "collection_name": "ebook_kb",
+        "distance_metric": "cosine"
+    },
+    "ingest": {
+        "sub_batch_size": 50000,
+        "breakpoint_threshold": 95,
+        "supported_extensions": [".txt", ".pdf", ".epub"],
+        "cuda_visible_devices": "0",
+        "migrate_to_cosine": false
+    },
+    "search": {
+        "default_num_results": 20,
+        "max_num_results": 50,
+        "default_min_relevance": 0.35,
+        "default_max_per_source": 3
+    }
+}
