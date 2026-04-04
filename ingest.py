@@ -20,7 +20,7 @@ fitz.TOOLS.mupdf_display_warnings(False)
 
 # --- Configuration ---
 
-SETTINGS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+SETTINGS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 with open(SETTINGS_PATH, "r") as f:
     CFG = json.load(f)
 

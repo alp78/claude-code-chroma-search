@@ -29,7 +29,7 @@ os.environ["HF_HUB_VERBOSITY"] = "error"
 
 # --- Configuration ---
 
-SETTINGS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+SETTINGS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 with open(SETTINGS_PATH, "r") as f:
     CFG = json.load(f)
 

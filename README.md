@@ -10,7 +10,7 @@ This project is two Python scripts and a JSON config file. No server process, no
 
 - **`ingest.py`** — reads your documents, splits them with semantic chunking, embeds them, and stores everything in ChromaDB
 - **`search.py`** — queries the vector store and outputs context blocks for Claude or structured JSON
-- **`settings.json`** — single source of truth for all paths, model parameters, and runtime behavior
+- **`config.json`** — single source of truth for all paths, model parameters, and runtime behavior
 
 ## Installation
 
@@ -67,7 +67,7 @@ Use the table below to find the right index URL for your hardware.
 
 > **RTX 50-series requires CUDA 12.8 (cu128) as a hard minimum.** Earlier toolkit versions do not support the Blackwell SM 12.0 compute capability. For all other modern GPUs (20-series through 40-series), cu126 provides the best balance of performance and compatibility.
 
-To run on CPU instead, set `"device": "cpu"` in `settings.json` and skip the CUDA install entirely.
+To run on CPU instead, set `"device": "cpu"` in `config.json` and skip the CUDA install entirely.
 
 ### Verify CUDA is working
 
@@ -108,7 +108,7 @@ python search.py --stats
 
 ## Configuration reference
 
-All behavior is controlled by `settings.json`:
+All behavior is controlled by `config.json`:
 
 ```json
 {
