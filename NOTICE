@@ -1,0 +1,11 @@
+claude-code-chroma-search
+Copyright 2026 PERINGER
+
+Designed and developed by PERINGER, https://peringer.ch
+
+The embedding models that Sentence Transformers downloads are published by
+their authors under their own licences. They are not part of this software.
+
+The libraries listed in requirements.txt are installed separately, each under
+its own licence. PyMuPDF, which reads the PDF files, is published under the
+GNU AGPL 3.0 or a commercial licence from Artifex.

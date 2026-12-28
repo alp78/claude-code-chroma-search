@@ -1,5 +1,6 @@
 # claude-code-chroma-search
 
+[![Licence](https://img.shields.io/badge/licence-Apache_2.0-1F6FEB)](LICENSE)
 ![Two Python scripts](https://img.shields.io/badge/Python-two_scripts-3776AB?logo=python&logoColor=white)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-FFDE2D)
 ![No server process](https://img.shields.io/badge/server_process-none-10B981)
@@ -295,6 +296,8 @@ Filters results to chunks from matching source filenames only.
 
 The context block format is designed for direct LLM consumption — each result includes its source book, relevance score, and the matched text chunk.
 
-## License
+## Licence and author
 
-MIT
+claude-code-chroma-search is published under the [Apache 2.0 licence](LICENSE). You may use, change and redistribute it, companies included, as long as you keep the copyright notice and the [NOTICE](NOTICE) file. The software comes without warranty.
+
+Designed and developed by [PERINGER](https://peringer.ch), IT services in French-speaking Switzerland: data platforms, AI and custom software.
