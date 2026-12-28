@@ -1,5 +1,9 @@
 # claude-code-chroma-search
 
+![Two Python scripts](https://img.shields.io/badge/Python-two_scripts-3776AB?logo=python&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-FFDE2D)
+![No server process](https://img.shields.io/badge/server_process-none-10B981)
+
 A minimal, portable, config-driven solution for ingesting ebook collections (PDF, EPUB, TXT) into a ChromaDB vector store and searching them from Claude Code.
 
 ## Why this exists
