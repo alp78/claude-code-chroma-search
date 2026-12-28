@@ -8,15 +8,15 @@
 
 A minimal, portable, config-driven solution for ingesting ebook collections (PDF, EPUB, TXT) into a ChromaDB vector store and searching them from Claude Code.
 
-## Why this exists
+## The reason for this project
 
 MCP servers for vector search tend to be heavyweight: they require running persistent services, managing HTTP transports, handling authentication, and wiring up protocol-specific tooling. Most of the time you just want to embed a local knowledge base and query it.
 
 This project is two Python scripts and a JSON config file. No server process, no protocol layer, no framework dependencies beyond the embedding model and ChromaDB. Clone it, point it at your documents, run it.
 
-- **`ingest.py`** — reads your documents, splits them with semantic chunking, embeds them, and stores everything in ChromaDB
-- **`search.py`** — queries the vector store and outputs context blocks for Claude or structured JSON
-- **`config.json`** — single source of truth for all paths, model parameters, and runtime behavior
+- **`ingest.py`:** reads your documents, splits them with semantic chunking, embeds them, and stores everything in ChromaDB
+- **`search.py`:** queries the vector store and outputs context blocks for Claude or structured JSON
+- **`config.json`:** single source of truth for all paths, model parameters, and runtime behavior
 
 ## Installation
 
@@ -26,13 +26,15 @@ cd claude-code-chroma-search
 python -m venv .kb
 ```
 
-Activate the virtual environment:
+Activate the virtual environment on Linux or macOS:
 
 ```bash
-# Linux / macOS
 source .kb/bin/activate
+```
 
-# Windows
+On Windows:
+
+```powershell
 .kb\Scripts\activate
 ```
 
@@ -46,18 +48,17 @@ pip install -r requirements.txt
 
 The default `pip install torch` installs a CPU-only build. For GPU-accelerated embedding you need a CUDA-enabled PyTorch build matched to your GPU architecture.
 
-**Step 1** — Remove the CPU-only torch:
+1. Remove the CPU-only torch:
 
-```bash
-pip uninstall torch torchvision torchaudio
-```
+   ```bash
+   pip uninstall torch torchvision torchaudio
+   ```
 
-**Step 2** — Install the correct CUDA build for your GPU:
+2. Install the CUDA build for your GPU. This example is for an RTX 5080 (Blackwell), which requires `cu128`:
 
-```bash
-# Example: RTX 5080 (Blackwell) requires cu128
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-```
+   ```bash
+   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+   ```
 
 Use the table below to find the right index URL for your hardware.
 
@@ -71,7 +72,7 @@ Use the table below to find the right index URL for your hardware.
 | RTX 40-series (4090, 4080, 4070) | Ada Lovelace | `cu126` | `pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126` |
 | RTX 50-series (5090, 5080, 5070) | Blackwell | `cu128` | `pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128` |
 
-> **RTX 50-series requires CUDA 12.8 (cu128) as a hard minimum.** Earlier toolkit versions do not support the Blackwell SM 12.0 compute capability. For all other modern GPUs (20-series through 40-series), cu126 provides the best balance of performance and compatibility.
+> The RTX 50-series requires CUDA 12.8 (`cu128`) as a minimum. Earlier toolkit versions do not support the Blackwell SM 12.0 compute capability. For all other modern GPUs (20-series through 40-series), use `cu126`.
 
 To run on CPU instead, set `"device": "cpu"` in `config.json` and skip the CUDA install entirely.
 
@@ -152,47 +153,104 @@ All behavior is controlled by `config.json`:
 
 ### `paths`
 
-| Parameter | Description |
-|---|---|
-| `db` | Path to the ChromaDB persistent storage directory. Relative to the project root or absolute. |
-| `data` | Path to the directory containing source documents for ingestion. |
+**`db`**
+
+- Path to the ChromaDB persistent storage directory
+- The path is absolute or relative to the project root.
+
+**`data`**
+
+- Path to the directory containing source documents for ingestion
 
 ### `model`
 
-| Parameter | Description |
-|---|---|
-| `name` | HuggingFace model identifier for the embedding model. Default is `nomic-ai/nomic-embed-text-v1.5`, a 137M-parameter model producing 768-dimensional embeddings with an 8192 token context window. |
-| `trust_remote_code` | Required `true` for models like Nomic that ship custom code alongside weights. |
-| `device` | Compute device: `"cuda"` for GPU, `"cpu"` for CPU. If `"cuda"` is set but no GPU is available, both scripts fall back to CPU automatically. |
-| `query_prefix` | Prefix prepended to search queries before encoding. Nomic models use asymmetric prefixes to distinguish queries from documents. |
-| `document_prefix` | Prefix prepended to document chunks before encoding. |
-| `batch_size` | Number of texts encoded per forward pass. Higher values use more VRAM but are faster. 32 is a safe default for 16GB GPUs. |
+**`name`**
+
+- HuggingFace model identifier for the embedding model
+- The default is `nomic-ai/nomic-embed-text-v1.5`, a 137M-parameter model producing 768-dimensional embeddings with an 8192 token context window.
+
+**`trust_remote_code`**
+
+- Required `true` for models like Nomic that ship custom code alongside weights
+
+**`device`**
+
+- Compute device: `"cuda"` for the GPU, `"cpu"` for the CPU
+- If `"cuda"` is set but no GPU is available, both scripts fall back to CPU automatically.
+
+**`query_prefix`**
+
+- Prefix prepended to search queries before encoding
+- Nomic models use asymmetric prefixes to distinguish queries from documents.
+
+**`document_prefix`**
+
+- Prefix prepended to document chunks before encoding
+
+**`batch_size`**
+
+- Number of texts encoded per forward pass
+- Higher values use more VRAM but are faster.
+- The default of 32 suits a GPU with 16 GB.
 
 ### `chromadb`
 
-| Parameter | Description |
-|---|---|
-| `collection_name` | Name of the ChromaDB collection. |
-| `distance_metric` | Vector similarity metric used by the HNSW index. See the section below for details. |
+**`collection_name`**
+
+- Name of the ChromaDB collection
+
+**`distance_metric`**
+
+- Vector similarity metric used by the HNSW index
+- The next section compares the available metrics.
 
 ### `ingest`
 
-| Parameter | Description |
-|---|---|
-| `sub_batch_size` | Maximum character count per text block sent to the semantic chunker. Large documents are split into blocks of this size before chunking. Prevents OOM on very large files. |
-| `breakpoint_threshold` | Percentile threshold (0-100) for the semantic chunker's breakpoint detection. Higher values produce fewer, larger chunks. 95 is aggressive — only major topic shifts trigger a split. |
-| `supported_extensions` | File extensions to process during ingestion. |
-| `cuda_visible_devices` | Which GPU index to use (only applied when `device` is `"cuda"`). Set to `"0"` for single-GPU systems. |
-| `migrate_to_cosine` | One-time flag. Set to `true` to delete and recreate the collection with the configured distance metric. Set back to `false` after migration. |
+**`sub_batch_size`**
+
+- Maximum character count per text block sent to the semantic chunker
+- Large documents are split into blocks of this size before chunking.
+- This prevents out-of-memory errors on very large files.
+
+**`breakpoint_threshold`**
+
+- Percentile threshold (0-100) for the semantic chunker's breakpoint detection
+- Higher values produce fewer, larger chunks.
+- At the default of 95, only major topic shifts trigger a split.
+
+**`supported_extensions`**
+
+- File extensions to process during ingestion
+
+**`cuda_visible_devices`**
+
+- Which GPU index to use (only applied when `device` is `"cuda"`)
+- Set it to `"0"` for single-GPU systems.
+
+**`migrate_to_cosine`**
+
+- This is a one-time setting.
+- Set it to `true` to delete and recreate the collection with the configured distance metric.
+- Set it back to `false` after migration.
 
 ### `search`
 
-| Parameter | Description |
-|---|---|
-| `default_num_results` | Number of results returned per query when `-n` is not specified. |
-| `max_num_results` | Hard upper limit for results per query, regardless of what the user passes via `-n`. |
-| `default_min_relevance` | Minimum relevance score (0.0-1.0) for a result to be included. Computed as `1.0 - (distance / 2.0)` for cosine distance. |
-| `default_max_per_source` | Maximum chunks returned from any single source document, to prevent one book from dominating results. |
+**`default_num_results`**
+
+- Number of results returned per query when `-n` is not specified
+
+**`max_num_results`**
+
+- Hard upper limit for results per query, regardless of what the user passes via `-n`
+
+**`default_min_relevance`**
+
+- Minimum relevance score (0.0-1.0) for a result to be included
+- The score is computed as `1.0 - (distance / 2.0)` for cosine distance.
+
+**`default_max_per_source`**
+
+- Maximum chunks returned from any single source document, to prevent one book from dominating results
 
 ## Distance metrics
 
@@ -206,8 +264,8 @@ cosine_distance = 1 - cos(A, B)
 
 Measures the angle between two vectors, ignoring magnitude. Two chunks about the same topic will have high cosine similarity regardless of their length or how many times keywords appear. This is the standard choice for text embeddings and the default for this project.
 
-- **Range**: 0 (identical) to 2 (opposite)
-- **Best for**: Normalized embeddings, semantic similarity, text retrieval
+- **Range:** 0 (identical) to 2 (opposite)
+- **Best for:** normalized embeddings, semantic similarity, text retrieval
 
 ### L2 (Euclidean)
 
@@ -217,8 +275,8 @@ l2_distance = ||A - B||
 
 Measures straight-line distance in embedding space. Sensitive to vector magnitude, which means longer documents or chunks with repeated terms can appear artificially distant from short queries. Works well when embeddings are already L2-normalized (at which point it's equivalent to cosine).
 
-- **Range**: 0 to unbounded
-- **Best for**: Normalized embeddings where absolute position in space matters
+- **Range:** 0 to unbounded
+- **Best for:** normalized embeddings where absolute position in space matters
 
 ### Inner Product (IP)
 
@@ -228,12 +286,12 @@ ip_distance = 1 - dot(A, B)
 
 Measures the raw dot product between vectors. Captures both directional similarity and magnitude. Useful when embedding magnitude encodes meaningful information (e.g., document importance or confidence). Rarely the right choice for standard retrieval tasks.
 
-- **Range**: depends on normalization
-- **Best for**: Recommendation systems, maximum inner product search (MIPS)
+- **Range:** depends on normalization
+- **Best for:** recommendation systems, maximum inner product search (MIPS)
 
 ### Why cosine is the default
 
-Nomic Embed v1.5 (and most modern text embedding models) produce normalized vectors where cosine similarity is the intended comparison metric. Using L2 or IP on these embeddings either gives equivalent results (when already normalized) or worse results (when magnitude introduces noise). Cosine is also the most portable choice — switching to a different embedding model in the future will almost certainly still work best with cosine distance.
+Nomic Embed v1.5 (and most modern text embedding models) produce normalized vectors where cosine similarity is the intended comparison metric. Using L2 or IP on these embeddings either gives equivalent results (when already normalized) or worse results (when magnitude introduces noise). Cosine is also the most portable choice, because most text embedding models are designed for it.
 
 ## Using with Claude Code
 
@@ -267,22 +325,26 @@ Replace `/path/to/claude-code-chroma-search/` with the actual absolute path to t
 
 ### Prompting strategies
 
-**Direct search request:**
+**Direct search request**
+
 > Search the KB for best practices on semantic chunking for RAG pipelines
 
 Claude will run the search script, read the context block, and synthesize an answer grounded in your library.
 
-**Implicit research:**
+**Implicit research**
+
 > I'm implementing a vector search pipeline. What distance metric should I use and why?
 
 If your `CLAUDE.md` instruction includes the "use this whenever the user asks about a topic" guidance, Claude will proactively search the KB before answering.
 
-**Multi-query for broad topics:**
+**Several queries for a broad topic**
+
 > Search the KB for "kubernetes networking" "service mesh" "ingress controllers"
 
 Multiple queries are merged and deduplicated, giving broader coverage across your collection.
 
-**Scoped to a specific book:**
+**Search in one book**
+
 > Search the KB for transformer attention mechanisms --source "Hugging Face"
 
 Filters results to chunks from matching source filenames only.
@@ -295,7 +357,7 @@ Filters results to chunks from matching source filenames only.
 4. Results are printed as a context block to stdout
 5. Claude reads the output and uses it to ground its response
 
-The context block format is designed for direct LLM consumption — each result includes its source book, relevance score, and the matched text chunk.
+The context block format is designed for direct LLM consumption: each result includes its source book, relevance score, and the matched text chunk.
 
 ## Licence and author
 
