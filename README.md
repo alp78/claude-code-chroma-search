@@ -1,5 +1,6 @@
 # claude-code-chroma-search
 
+[![Checks](https://github.com/alp78/claude-code-chroma-search/actions/workflows/checks.yml/badge.svg)](https://github.com/alp78/claude-code-chroma-search/actions/workflows/checks.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-1F6FEB)](LICENSE)
 ![Two Python scripts](https://img.shields.io/badge/Python-two_scripts-3776AB?logo=python&logoColor=white)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-FFDE2D)
